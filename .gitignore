@@ -1,0 +1,29 @@
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & builds
+node_modules/
+dist/
+build/
+.next/
+.astro/
+
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+
+# Local operational DB & caches
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Runtime Web3 Protocols Hub snapshots (never commit private Hub rollups)
+pulled/hub/
+exports/

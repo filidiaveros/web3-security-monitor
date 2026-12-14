@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Web3 Security Monitor — Theme 1: Editorial Research Workbench</title>
+<style>
+  :root {
+    --bg: #faf9f6;
+    --surface: #ffffff;
+    --surface-muted: #f3f1ec;
+    --border: #e5e2d9;
+    --border-strong: #cfc9bc;
+    --ink: #161614;
+    --ink-2: #4a4842;
+    --ink-3: #78746a;
+    --novel-bg: #e7f6ee; --novel-fg: #0f6b43; --novel-bd: #b6e3cc;
+    --evolved-bg: #fef4e3; --evolved-fg: #9a5409; --evolved-bd: #f5d8a8;
+    --logic-bg: #eef2ff; --logic-fg: #3730a3; --logic-bd: #c7d2fe;
+    --typical-bg: #f1f0ec; --typical-fg: #6b685f; --typical-bd: #dcd9d0;
+    --alert-bg: #fef2f2; --alert-fg: #b91c1c; --alert-bd: #fecaca;
+    --accent: #1c1917;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* Top Masthead */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(250,249,246,0.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand-title { font-family: var(--serif); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-sub { font-family: var(--mono); font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .nav { display: flex; gap: 4px; }
+  .nav button {
+    background: transparent; border: 1px solid transparent; border-radius: 6px;
+    padding: 6px 12px; font-size: 13px; font-weight: 500; color: var(--ink-2);
+    transition: all 0.15s;
+  }
+  .nav button:hover { background: var(--surface-muted); color: var(--ink); }
+  .nav button.active { background: var(--surface); border-color: var(--border-strong); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+  .hub-pill {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11px;
+    padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--surface);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot.ok { background: #16a34a; }
+  .dot.warn { background: #d97706; }
+  .dot.err { background: #dc2626; }
+
+  /* Filter Strip */
+  .filterbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  }
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+  .filter-label { font-family: var(--mono); font-size: 11px; color: var(--ink-3); text-transform: uppercase; }
+  select, input[type="text"], textarea {
+    font-family: var(--sans); font-size: 12.5px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--border-strong); border-radius: 5px;
+    padding: 5px 8px;
+  }
+  .toggle-chip {
+    font-size: 12px; padding: 5px 10px; border-radius: 5px;
+    border: 1px solid var(--border-strong); background: var(--bg); color: var(--ink-2);
+  }
+  .toggle-chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .spacer { flex: 1; }
+
+  /* Main Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Split Pane for Triage + Workbench */
+  .split {
+    display: grid; grid-template-columns: 440px 1fr;
+    min-height: calc(100vh - 104px);
+  }
+  .feed-col {
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    overflow-y: auto; max-height: calc(100vh - 104px);
+  }
+  .feed-summary {
+    padding: 10px 18px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+    background: var(--surface-muted);
+  }
+  .item-card {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background 0.12s;
+  }
+  .item-card:hover { background: #f4f2ec; }
+  .item-card.selected { background: var(--surface); border-left: 3px solid var(--ink); padding-left: 15px; }
+  .item-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .item-title { font-weight: 600; font-size: 13.5px; color: var(--ink); margin: 0 0 6px; line-height: 1.38; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+
+  /* Badges */
+  .badge {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+    padding: 2px 6px; border-radius: 4px; border: 1px solid transparent;
+    letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .b-novel { background: var(--novel-bg); color: var(--novel-fg); border-color: var(--novel-bd); }
+  .b-evolved { background: var(--evolved-bg); color: var(--evolved-fg); border-color: var(--evolved-bd); }
+  .b-logic { background: var(--logic-bg); color: var(--logic-fg); border-color: var(--logic-bd); }
+  .b-typical { background: var(--typical-bg); color: var(--typical-fg); border-color: var(--typical-bd); }
+  .b-stream { background: var(--surface-muted); color: var(--ink-2); border-color: var(--border); }
+  .b-proto { background: #fff; color: var(--ink); border-color: var(--border-strong); }
+  .b-unmapped { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+  .b-econ { background: #ecfeff; color: #155e75; border-color: #a5f3fc; }
+  .b-alert { background: var(--alert-bg); color: var(--alert-fg); border-color: var(--alert-bd); }
+
+  /* Detail Workbench */
+  .detail-col {
+    background: var(--surface);
+    padding: 24px 32px 48px;
+    overflow-y: auto; max-height: calc(100vh - 104px);
+  }
+  .detail-header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+  .detail-title { font-family: var(--serif); font-size: 22px; line-height: 1.3; margin: 10px 0 10px; }
+  .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn {
+    font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  }
+  .btn:hover { background: var(--surface-muted); }
+  .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn-primary:hover { opacity: 0.9; background: var(--ink); }
+
+  .section { margin-bottom: 22px; }
+  .section-h {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--ink-3); margin: 0 0 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .callout {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .score-row { display: grid; grid-template-columns: 140px 1fr 40px; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 12px; }
+  .bar-bg { height: 7px; background: var(--surface-muted); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--ink); border-radius: 4px; }
+  .code-block {
+    font-family: var(--mono); font-size: 12px; background: #1c1b18; color: #f5f3ee;
+    padding: 12px 14px; border-radius: 6px; overflow-x: auto; line-height: 1.55;
+  }
+  .envelope {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+    background: var(--surface-muted); border: 1px dashed var(--border-strong);
+    border-radius: 6px; padding: 10px 12px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px;
+  }
+  .blast-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12.5px;
+  }
+  .blast-row:last-child { border-bottom: none; }
+
+  /* Full-width Pages */
+  .page-wrap { max-width: 1180px; margin: 0 auto; padding: 24px 28px 56px; }
+  .page-title { font-family: var(--serif); font-size: 24px; margin: 0 0 6px; }
+  .page-sub { color: var(--ink-2); margin: 0 0 20px; font-size: 13.5px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+    text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--border-strong);
+  }
+  td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .toast {
+    position: fixed; bottom: 20px; right: 24px; z-index: 50;
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 6px;
+    font-size: 12.5px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  }
+  .degraded-banner {
+    background: #fffbeb; border-bottom: 1px solid #fde68a; color: #92400e;
+    padding: 8px 24px; font-family: var(--mono); font-size: 11.5px;
+    display: none; justify-content: space-between; align-items: center;
+  }
+  @media (max-width: 980px) {
+    .split { grid-template-columns: 1fr; }
+    .feed-col, .detail-col { max-height: none; }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-title">Web3 Security Monitor</span>
+    <span class="brand-sub">Editorial Workbench · Theme 1</span>
+  </div>
+  <nav class="nav" id="mainNav">
+    <button class="active" data-view="triage">1. Alpha Triage &amp; Workbench</button>
+    <button data-view="craft">2. Craft &amp; Macro Reports</button>
+    <button data-view="hub">3. Protocol Watch &amp; Hub Bridge</button>
+    <button data-view="ingest">4. Data Sources, Ingestor &amp; Health</button>
+  </nav>
+  <button class="hub-pill" id="hubToggle" title="Test Hub Down != Satellite Down isolation">
+    <span class="dot ok" id="hubDot"></span>
+    <span id="hubLabel">Hub Mode-1: Synced (2m ago)</span>
+  </button>
+</header>
+
+<div class="degraded-banner" id="degradedBanner">
+  <span><strong>HUB OFFLINE (DEGRADED MODE):</strong> Hub snapshot unavailable — running local IntelStore only (<code>Hub Down ≠ Satellite Down</code>). Cross-project badges &amp; lineage disabled; local triage unaffected.</span>
+  <button class="btn" onclick="toggleHub()">Reconnect Hub Snapshot</button>
+</div>
+
+<!-- VIEW 1: TRIAGE + WORKBENCH -->
+<section class="view active" id="view-triage">
+  <div class="filterbar">
+    <div class="filter-group">
+      <span class="filter-label">Stream</span>
+      <select id="fStream">
+        <option value="all">All Case Streams (1–3)</option>
+        <option value="contest">1. Public Audit Contests</option>
+        <option value="bounty">2. Bug Bounty Results</option>
+        <option value="hack">3. Recent Hacks &amp; PoCs</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Tier</span>
+      <select id="fTier">
+        <option value="all">High-Signal Only</option>
+        <option value="NOVEL">NOVEL</option>
+        <option value="EVOLVED_CLASSIC">EVOLVED_CLASSIC</option>
+        <option value="BUSINESS_LOGIC">BUSINESS_LOGIC</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Stack</span>
+      <select id="fStack">
+        <option value="all">All Stacks</option>
+        <option value="Solidity/EVM">Solidity / EVM</option>
+        <option value="Rust/Soroban">Rust / Soroban</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Lens</span>
+      <select id="fLens">
+        <option value="all">All Stage-5 Lenses</option>
+        <option value="5A">5A · Asset-Flow</option>
+        <option value="5B">5B · Participant-Behavior</option>
+        <option value="5C">5C · External-Composition</option>
+        <option value="Beyond Round-1">Beyond Round-1</option>
+      </select>
+    </div>
+    <div class="spacer"></div>
+    <button class="toggle-chip" id="btnTypical">Show TYPICAL (1 hidden)</button>
+  </div>
+
+  <div class="split">
+    <aside class="feed-col">
+      <div class="feed-summary">
+        <span id="feedCount">Showing 5 high-signal items</span>
+        <span>taxonomy: seam-v0.4</span>
+      </div>
+      <div id="feedList"></div>
+    </aside>
+    <main class="detail-col" id="detailPane"></main>
+  </div>
+</section>
+
+<!-- VIEW 2: CRAFT & MACRO REPORTS (STREAMS 4 & 5) -->
+<section class="view" id="view-craft">
+  <div class="page-wrap">
+    <h1 class="page-title">Auditor Craft Library &amp; Macro Threat Reports</h1>
+    <p class="page-sub">Stream 4 (evergreen auditing playbooks &amp; tricks) and Stream 5 (SlowMist / Immunefi / industry syntheses) kept separate from daily bug alerts.</p>
+    <div class="grid-2">
+      <div>
+        <div class="section-h"><span>Stream 4 · Evergreen Auditor Craft</span><span>2 Playbooks</span></div>
+        <div class="card">
+          <div class="item-top">
+            <span class="badge b-novel">INVARIANT &amp; FUZZING</span>
+            <span class="badge b-stream">Solidity/EVM</span>
+            <span class="badge b-proto">Phase: Verification</span>
+          </div>
+          <h3 style="margin:6px 0 8px;">Differential Ghost-Variable Fuzzing for Async ERC-4626 &amp; Hooked AMMs</h3>
+          <p style="color:var(--ink-2);margin:0 0 10px;">Track cumulative rounded assets vs. claimable shares in a ghost ledger across multi-actor deposit/redeem/hook sequences to catch 1-wei-per-epoch compounding drift before mainnet.</p>
+          <div class="code-block">// Foundry invariant anchor
+assertGe(vault.totalAssets(), ghostPendingRedemptions + ghostActiveSharesValue);
+// Negative control: mutate rounding floor -> ceil and confirm invariant trips</div>
+          <div class="item-meta" style="margin-top:10px;">
+            <span>Source: Spearbit Research Notes</span>
+            <span>Demonstrated in: <strong>tare</strong>, <strong>uniswap-v4</strong></span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="item-top">
+            <span class="badge b-evolved">DIFF-AUDIT CRAFT</span>
+            <span class="badge b-stream">EVM + Rust</span>
+            <span class="badge b-proto">Phase: Post-Audit Upgrade</span>
+          </div>
+          <h3 style="margin:6px 0 8px;">Mitigation-PR &amp; Upgrade Seam Checklist (Finding Bug B Inside Fix A)</h3>
+          <p style="color:var(--ink-2);margin:0;">Inspect every post-audit PR that adds a new entry point or reserve-accounting helper without reusing the core health-factor modifier. Cross-check against <code>euler-v1</code> post-audit upgrade seam.</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-h"><span>Stream 5 · Macro Security Reports</span><span>SlowMist Synthesis</span></div>
+        <div class="card">
+          <div class="item-top">
+            <span class="badge b-logic">MACRO SYNTHESIS</span>
+            <span class="badge b-stream">SlowMist Q3–Q4 Report</span>
+            <span class="badge b-alert">Hub Signal: MACRO_SEAM_SHIFT</span>
+          </div>
+          <h3 style="margin:6px 0 8px;">SlowMist Blockchain Security &amp; Threat Landscape Synthesis</h3>
+          <div class="callout" style="margin-bottom:12px;">
+            <strong>Scope Caveat (Epistemic Discipline):</strong> Report aggregates $460M total losses; <strong>$142M</strong> is smart-contract logic/upgrade bugs while <strong>$318M</strong> is private-key, multisig signer, or EIP-7702 phishing. Do not conflate with on-chain audit failure rates.
+          </div>
+          <ul style="margin:0 0 12px;padding-left:18px;color:var(--ink-2);">
+            <li><strong>Rising Seams:</strong> Post-audit upgrades (+38%), async vault accounting, EIP-7702 delegation &amp; intent solver settlement.</li>
+            <li><strong>Saturating Seams:</strong> Basic single-contract reentrancy &amp; naive spot-oracle reads (heavily AI-commoditized).</li>
+            <li><strong>Strategic Focus Allocation:</strong> Increase weight on Stage-5C (External-Composition) &amp; Beyond-Round-1 upgrade diffs for next quarter.</li>
+          </ul>
+          <div class="envelope">
+            <div><strong>source:</strong> slowmist-2026-h2.pdf</div>
+            <div><strong>observedAt:</strong> 2026-12-10T09:00Z</div>
+            <div><strong>schemaVersion:</strong> macro-v1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW 3: PROTOCOL WATCH & HUB BRIDGE -->
+<section class="view" id="view-hub">
+  <div class="page-wrap">
+    <h1 class="page-title">Protocol Watch &amp; Federated Hub Bridge</h1>
+    <p class="page-sub">Aligned with the 6 Hub MVP seed protocols. Thin identity/rollups/signals flow to the Hub; deep proposer artifacts stay owned here.</p>
+
+    <div class="card">
+      <div class="section-h"><span>Canonical Protocol Watch Slice (/dossiers/{protocol_id})</span><span>Hub Mode-1 Registry</span></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Canonical ID (Family)</th>
+            <th>Public Intel Here</th>
+            <th>Top Seam / Lens</th>
+            <th>Hub Cross-Project Context</th>
+            <th>Deep Links</th>
+          </tr>
+        </thead>
+        <tbody id="hubWatchTable"></tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-h"><span>Hub Sync Outbox (Thin — Admission Rule)</span><span>Mode-1 JSON</span></div>
+        <p style="font-size:12.5px;color:var(--ink-2);margin-top:0;">Pulled by <code>hub sync</code> or pushed via <code>POST /v1/ingest/*</code>. Contains zero private engagement data.</p>
+        <div class="blast-row">
+          <div><strong>exports/hub/rollups.json</strong><br><span style="color:var(--ink-3);font-size:11.5px;">5 mapped protocol summary cards + evidence_envelope</span></div>
+          <button class="btn" onclick="toast('Exported exports/hub/rollups.json (5 records)')">Export JSON</button>
+        </div>
+        <div class="blast-row">
+          <div><strong>exports/hub/signals.json</strong><br><span style="color:var(--ink-3);font-size:11.5px;">4 NOVEL/EVOLVED/MACRO signals for Hub routing</span></div>
+          <button class="btn" onclick="toast('Exported exports/hub/signals.json (4 signals)')">Export JSON</button>
+        </div>
+        <div class="blast-row">
+          <div><strong>exports/hub/mapping-proposals.json</strong><br><span style="color:var(--ink-3);font-size:11.5px;">1 gated proposal: soroban-blend-v2 (unmapped)</span></div>
+          <button class="btn" onclick="toast('Exported mapping-proposals.json (1 proposal)')">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-h"><span>Domain Proposer Queues (Deep — Owned Here)</span><span>Human PR Review</span></div>
+        <p style="font-size:12.5px;color:var(--ink-2);margin-top:0;">Never auto-mutates <code>incidents.json</code> or <code>method/</code> cards. Keyed by canonical <code>protocol_id</code>.</p>
+        <div class="blast-row">
+          <div><strong>Calibration Corpus Queue</strong><br><span style="color:var(--ink-3);font-size:11.5px;">3 cases ready (tare, uniswap-v4, enzyme) for Inspect /tools</span></div>
+          <button class="btn" onclick="toast('Exported calibration-cases.json (3 cases)')">Export JSON</button>
+        </div>
+        <div class="blast-row">
+          <div><strong>Stage-2 Knowledge Card Deltas</strong><br><span style="color:var(--ink-3);font-size:11.5px;">2 proposed patches: evm_vulnerabilities, soroban_vulnerabilities</span></div>
+          <button class="btn" onclick="toast('Exported stage2-card-deltas.md')">Export MD</button>
+        </div>
+        <div class="blast-row">
+          <div><strong>Defi_monitor Incident Proposals</strong><br><span style="color:var(--ink-3);font-size:11.5px;">1 curated narrative proposal (proposer-only)</span></div>
+          <button class="btn" onclick="toast('Exported incident-proposals.json')">Export JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW 4: DATA SOURCES, ON-DEMAND INGESTOR & SOURCE HEALTH -->
+<section class="view" id="view-ingest">
+  <div class="page-wrap">
+    <h1 class="page-title">Data Sources, Cadence Lanes &amp; On-Demand Ingestor</h1>
+    <p class="page-sub">API &amp; Git-first ingestion across all 5 streams with deterministic pre-filtering, two-tier Gemini routing (Flash → Pro), and single-user default-deny auth.</p>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="section-h"><span>Pipeline Firewall &amp; LLM Budget</span><span>Deterministic Gate</span></div>
+        <div class="envelope" style="grid-template-columns:repeat(3,1fr);">
+          <div><strong>Pre-Filter Gate</strong><br>SHA-256 + High/Med + Dup Count (84% cut)</div>
+          <div><strong>Two-Tier Routing</strong><br>Flash (triage) → Pro (deep card / PDF)</div>
+          <div><strong>Per-Run Cap</strong><br>12 / 20 LLM items · 30–60d lookback</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="section-h"><span>Single-User Access Control</span><span>Fail-Closed</span></div>
+        <div class="envelope" style="grid-template-columns:repeat(2,1fr);">
+          <div><strong>UI Session Gate</strong><br>Single-owner HttpOnly cookie (.env hash)</div>
+          <div><strong>Collector / Cron Auth</strong><br>Scoped CRON_SECRET bearer token</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-h">
+        <span>Configured Data Sources &amp; sync_runs Diagnostics (All 5 Streams)</span>
+        <div style="display:flex;gap:6px;">
+          <button class="toggle-chip active" data-lane="all" onclick="filterSources('all', this)">All Lanes</button>
+          <button class="toggle-chip" data-lane="fast" onclick="filterSources('fast', this)">Fast (3h)</button>
+          <button class="toggle-chip" data-lane="standard" onclick="filterSources('standard', this)">Standard (12h)</button>
+          <button class="toggle-chip" data-lane="slow" onclick="filterSources('slow', this)">Slow (24h/Wk)</button>
+          <button class="toggle-chip" data-lane="manual" onclick="filterSources('manual', this)">On-Demand</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Stream</th>
+            <th>Source &amp; Acquisition Approach</th>
+            <th>Cadence Lane</th>
+            <th>Status / HTTP</th>
+            <th>Last Sync · Items</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="sourcesTable"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-h"><span>On-Demand Ingestor (URL · Markdown · X Thread · Stream-5 PDF)</span><span>Schema-Validated Gemini</span></div>
+      <div class="grid-2">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <select>
+            <option>Auto-detect Stream (1–5)</option>
+            <option>Stream 1: Public Audit Contest Finding</option>
+            <option>Stream 2: Bug Bounty Disclosure (Immunefi / Protocol Blog)</option>
+            <option>Stream 3: Hack Incident / DeFiHackLabs PoC</option>
+            <option>Stream 4: Auditor Craft / X Thread Paste</option>
+            <option>Stream 5: Industry Security Report (SlowMist / Immunefi PDF)</option>
+          </select>
+          <input type="text" placeholder="Source URL (e.g. https://github.com/sherlock-audit/... or DeFiHackLabs tx)" />
+          <div style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">Auth: Owner session verified · Auto-runs HubClient.resolve() · unknown ≠ fail</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <textarea rows="4" placeholder="Paste raw finding Markdown, X thread text, or upload/paste Stream-5 PDF excerpt..."></textarea>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button class="btn" onclick="toast('PDF upload picker ready in Stage 3')">Upload PDF (Stream 5)</button>
+            <button class="btn btn-primary" onclick="toast('Stage 3 Gemini processor triggered (Flash triage → Pro card)')">Extract &amp; Classify</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ITEMS = [
+  {
+    id: 'uni-v4-hook',
+    stream: 'contest', streamLabel: '1. Contest · Code4rena',
+    tier: 'NOVEL', severity: 'High',
+    title: 'Uniswap v4 beforeSwapReturnDelta hook misaccounting with native ETH + TSTORE re-entry',
+    protocolId: 'uniswap-v4', rawSlug: 'uniswap-v4-periphery',
+    stack: 'Solidity/EVM', lens: '5C', lensLabel: '5C · External-Composition',
+    seam: 'cross-contract-composability', dupCount: '1 / 530 (Solo)', dupRisk: 'Low',
+    aiResistance: 'High (cross-tx TSTORE + hook delta)',
+    score: 97,
+    scores: { Novelty: 98, Transferability: 96, LowDup: 100, AIResistance: 95, Impact: 94 },
+    econ: '$4.2B Flagship · v3→v4 migration',
+    primerUrl: 'Defi_monitor → /investigate/audited-hacked#composability',
+    brokenInvariant: 'PoolManager currency delta after beforeSwapReturnDelta must net to zero within the unlock callback; native ETH refund + TSTORE transient lock lets a malicious hook settle debt twice.',
+    attackFlow: [
+      '1. Attacker invokes swap() on a v4 pool using native ETH with a custom delta-returning hook.',
+      '2. beforeSwap returns a positive HookDelta while triggering an ETH refund callback to msg.sender.',
+      '3. Re-entered callback reads stale TSTORE accounting slot before outer swap settles currencyDelta.',
+      '4. Attacker drains pool native ETH reserves while PoolManager.unlock() observes zero net delta.'
+    ],
+    howToLearn: 'Requires understanding Uniswap v4 flash-accounting (EIP-1153 TSTORE/TLOAD) and custom hook return deltas.',
+    codeSmells: 'beforeSwapReturnDelta, currencyDelta(), tstore(, msg.value > 0 with unlockCallback',
+    auditQuestions: [
+      'Does any hook callback trigger an external ETH transfer before PoolManager deltas are finalized?',
+      'Are TSTORE slots explicitly cleared on every revert/re-entry boundary?'
+    ],
+    foundryIdea: 'Stateful fuzz: interleave swap() + native ETH receive() re-entry; assert sum(currencyDeltas) == 0 at every unlock exit.',
+    blastRadius: [
+      { id: 'uniswap-v3', rel: 'version_of', note: 'Sibling version — unaffected by v4 hooks, but LP migration liquidity overlaps', econ: '$3.8B TVL' },
+      { id: 'ekubo', rel: 'archetype: clmm-hooks', note: 'Tracked hook-enabled AMM archetype — verify lock/delta settlement', econ: 'Tracked' }
+    ],
+    methodDelta: {
+      stage0: 'grep -rn "beforeSwapReturnDelta\\|tstore(" src/',
+      stage2: 'Refines evm_vulnerabilities (Add EIP-1153 TSTORE + hook callback re-entry shape)',
+      stage7: 'Fork invariant + negative control: remove TSTORE re-entrancy guard and verify exploit passes'
+    },
+    envelope: { source: 'code-423n4/uniswap-v4-findings#142', observedAt: '2026-12-13T18:20Z', methodology: 'Deterministic metadata + Gemini v2 schema', limitations: 'PoC verified on local anvil fork only', schemaVersion: 'intel-v1' }
+  },
+  {
+    id: 'tare-async-vault',
+    stream: 'contest', streamLabel: '1. Contest · Sherlock',
+    tier: 'NOVEL', severity: 'High',
+    title: 'First-depositor share inflation via async ERC-4626 redemption queue rounding drift in Tare',
+    protocolId: 'tare', rawSlug: 'sherlock-tare',
+    stack: 'Solidity/EVM', lens: '5A', lensLabel: '5A · Asset-Flow',
+    seam: 'edge-case-math', dupCount: '2 / 412', dupRisk: 'Low',
+    aiResistance: 'High (multi-epoch async state)',
+    score: 94,
+    scores: { Novelty: 94, Transferability: 95, LowDup: 96, AIResistance: 92, Impact: 91 },
+    econ: 'SEAM-WATCH Pick · 3 Inspect runs',
+    primerUrl: 'Defi_monitor → /investigate/leveraged-yield',
+    brokenInvariant: 'Pending async redemption shares should be excluded from active totalSupply before share-price conversion; rounding down during queue settlement inflates remaining share price.',
+    attackFlow: [
+      '1. Attacker mints 1 wei of vault shares and requests async redemption across an empty epoch.',
+      '2. Attacker donates underlying asset directly to the settlement escrow before epoch rollover.',
+      '3. Next victim deposits large capital; previewDeposit rounds minted shares down to 0.',
+      '4. Attacker cancels/claims epoch settlement and captures victim principal.'
+    ],
+    howToLearn: 'Review ERC-7540 async vault state transitions and virtual share offset math.',
+    codeSmells: 'requestRedeem(, totalAssets() - pendingAssets, mulDiv(..., Math.Rounding.Floor)',
+    auditQuestions: [
+      'Are pending async redemptions isolated from live share-price denominator?',
+      'Does a 1-wei deposit + direct transfer break virtual offset protection across epochs?'
+    ],
+    foundryIdea: 'Ghost-variable invariant: track net deposits minus claims; assert victim withdrawable >= 99.99% of deposit.',
+    blastRadius: [
+      { id: 'loopfi', rel: 'archetype: erc4626-vault', note: 'Active dossier in audit_bug_bounty_inspect — check vault share math', econ: 'Tracked Dossier' },
+      { id: 'enzyme', rel: 'archetype: asset-mgmt', note: 'Queued share redemption mechanism shares similar epoch boundary', econ: 'Immunefi Active' }
+    ],
+    methodDelta: {
+      stage0: 'grep -rn "requestRedeem\\|claimRedeem" src/',
+      stage2: 'New incident shape in solidity_vulnerabilities (ERC-7540 async epoch inflation)',
+      stage7: 'Multi-epoch Foundry fuzz with attacker donation between requestRedeem and settle'
+    },
+    envelope: { source: 'sherlock-audit/tare-judging#88', observedAt: '2026-12-12T14:10Z', methodology: 'GitHub judging repo + Gemini v2', limitations: 'Final payout distribution pending', schemaVersion: 'intel-v1' }
+  },
+  {
+    id: 'enzyme-bounty',
+    stream: 'bounty', streamLabel: '2. Bounty · Immunefi',
+    tier: 'BUSINESS_LOGIC', severity: 'Critical',
+    title: 'Enzyme external position valuation desync during queued share redemption extracts vault yield',
+    protocolId: 'enzyme', rawSlug: 'immunefi-enzymefinance',
+    stack: 'Solidity/EVM', lens: '5B', lensLabel: '5B · Participant-Behavior',
+    seam: 'state-transition-timing', dupCount: 'Bounty ($400k)', dupRisk: 'Low',
+    aiResistance: 'Very High (protocol-specific accounting)',
+    score: 92,
+    scores: { Novelty: 88, Transferability: 86, LowDup: 98, AIResistance: 97, Impact: 96 },
+    econ: 'Active Inspect Dossier · Survived 2 Audits',
+    primerUrl: 'Defi_monitor → /investigate/double-entry-ledger',
+    brokenInvariant: 'External position NAV must reflect accrued debt and unclaimed rewards atomically before redemption shares are priced.',
+    attackFlow: [
+      '1. Vault holds an external lending position with pending reward accrual not yet harvested.',
+      '2. Attacker front-runs harvest() by entering the vault at stale lower NAV.',
+      '3. Manager calls harvest(), realizing rewards into vault balance and spiking share price.',
+      '4. Attacker redeems immediately via single-block path, capturing non-pro-rata yield.'
+    ],
+    howToLearn: 'Study double-entry vault accounting and external-position NAV snapshotting.',
+    codeSmells: 'getManagedAssets(), calcGav(), redeemSharesInKind(',
+    auditQuestions: [
+      'Can a depositor enter between reward accrual and external-position NAV sync?',
+      'Is there a minimum holding period or entry fee covering unharvested yield?'
+    ],
+    foundryIdea: 'Fork test: deposit before harvest(), redeem after harvest(); assert attacker profit <= 0.',
+    blastRadius: [
+      { id: 'loopfi', rel: 'archetype: looping-vault', note: 'Check external collateral valuation lag before redeem', econ: 'Tracked Dossier' }
+    ],
+    methodDelta: {
+      stage0: 'grep -rn "calcGav\\|getManagedAssets" contracts/',
+      stage2: 'No change (covered by Stage-5B MEV/NAV sandwich card — avoid bloat)',
+      stage7: 'Mainnet fork sandwich test around harvest() call'
+    },
+    envelope: { source: 'immunefi.com/disclosures/enzyme-nav-desync', observedAt: '2026-12-11T21:05Z', methodology: 'Public disclosure + Gemini v2', limitations: 'Exact exploit tx redacted by protocol', schemaVersion: 'intel-v1' }
+  },
+  {
+    id: 'euler-upgrade-poc',
+    stream: 'hack', streamLabel: '3. Hack · DeFiHackLabs',
+    tier: 'EVOLVED_CLASSIC', severity: 'Critical',
+    title: 'Post-audit donateToReserves upgrade missing liquidity check — ERC-4626 & looping blast radius',
+    protocolId: 'euler-v1', rawSlug: 'euler',
+    stack: 'Solidity/EVM', lens: 'Beyond Round-1', lensLabel: 'Beyond Round-1 · Upgrade Seam',
+    seam: 'post-audit-upgrade', dupCount: 'Live Hack ($197M)', dupRisk: 'Low',
+    aiResistance: 'High (upgrade diff context)',
+    score: 91,
+    scores: { Novelty: 85, Transferability: 94, LowDup: 92, AIResistance: 90, Impact: 100 },
+    econ: 'Lineage → euler-v2 (Emerging Watchlist)',
+    primerUrl: 'Defi_monitor → /investigate/audited-hacked',
+    brokenInvariant: 'Every balance-mutating function that reduces a borrower’s collateral must enforce checkLiquidity(msg.sender).',
+    attackFlow: [
+      '1. Post-audit upgrade introduces donateToReserves() without a health-factor check.',
+      '2. Attacker flash-loans collateral, leverages up to 10x, and donates eTokens to reserves.',
+      '3. Account becomes deeply underwater yet triggers soft-liquidation discount for a second attacker account.',
+      '4. Second account liquidates the bad debt at a discount and withdraws surplus collateral.'
+    ],
+    howToLearn: 'Read DeFi Monitor’s audited-hacked seam analysis on post-audit upgrades and self-liquidation math.',
+    codeSmells: 'donateToReserves, transferFromMax without checkLiquidity modifier',
+    auditQuestions: [
+      'Which state-mutating functions were added after the final audit commit?',
+      'Can a borrower intentionally make themselves unhealthy to profit from liquidation bonuses?'
+    ],
+    foundryIdea: 'Run DeFiHackLabs Foundry PoC; generalize into an invariant: no single-tx self-liquidation can yield net positive equity.',
+    blastRadius: [
+      { id: 'euler-v2', rel: 'version_of', note: 'Relaunched modular vault architecture — watch upgrade & EVC checkAccountStatus', econ: 'Emerging Watchlist' },
+      { id: 'aave-v3', rel: 'archetype: lending', note: 'Core lending baseline — verify all collateral-burn paths enforce HF >= 1', econ: '$18.4B Core Index' },
+      { id: 'loopfi', rel: 'archetype: looping-vault', note: 'Leveraged looping vault — check self-liquidation bonus bounds', econ: 'Tracked Dossier' }
+    ],
+    methodDelta: {
+      stage0: 'git diff <audited_commit>..HEAD --stat | check new external functions',
+      stage2: 'Refines solidity_vulnerabilities (Post-audit modifier omission + self-liquidation)',
+      stage7: 'Diff-driven modifier coverage test over all external state-mutating selectors'
+    },
+    envelope: { source: 'SunWeb3Sec/DeFiHackLabs/Euler_exp.sol', observedAt: '2026-12-09T11:30Z', methodology: 'DeFiHackLabs PoC + curated incidents.json', limitations: 'Historical reference case re-indexed for v2 watch', schemaVersion: 'intel-v1' }
+  },
+  {
+    id: 'soroban-unmapped',
+    stream: 'contest', streamLabel: '1. Contest · CodeHawks',
+    tier: 'EVOLVED_CLASSIC', severity: 'Medium',
+    title: 'Soroban blended-rate lending pool stale ledger sequence oracle allows borrow cap bypass',
+    protocolId: null, rawSlug: 'soroban-blend-v2',
+    stack: 'Rust/Soroban', lens: '5A', lensLabel: '5A · Asset-Flow',
+    seam: 'oracle-economic', dupCount: '4 / 210', dupRisk: 'Low',
+    aiResistance: 'High (Soroban storage TTL + ledger seq)',
+    score: 85,
+    scores: { Novelty: 88, Transferability: 89, LowDup: 84, AIResistance: 86, Impact: 80 },
+    econ: 'Unmapped in Hub (Propose Eligible)',
+    primerUrl: 'Defi_monitor → /investigate/rust',
+    brokenInvariant: 'Oracle freshness check must compare env.ledger().sequence() against last_updated_ledger with strict non-zero heartbeat.',
+    attackFlow: [
+      '1. Soroban persistent storage entry expires/archives briefly, resetting cached heartbeat timestamp.',
+      '2. Pool fallback reads last stored price without enforcing ledger-sequence delta.',
+      '3. Borrower opens max-LTV position against stale collateral price before keeper refreshes.'
+    ],
+    howToLearn: 'Review Soroban ledger sequence vs. timestamp semantics and persistent storage TTL archival.',
+    codeSmells: 'env.ledger().timestamp(), storage().persistent().get(',
+    auditQuestions: [
+      'What happens when a Soroban persistent oracle key is archived and restored?',
+      'Does the pool fallback to a cached price without rejecting stale ledger sequences?'
+    ],
+    foundryIdea: 'Soroban Rust test: advance env.ledger().set_sequence_number(+10000) and assert borrow() panics with StaleOracle.',
+    blastRadius: [],
+    methodDelta: {
+      stage0: 'rg "ledger\\(\\)\\.timestamp|persistent\\(\\)\\.get" contracts/',
+      stage2: 'New incident shape in soroban_vulnerabilities (TTL archival + stale oracle fallback)',
+      stage7: 'Rust integration test simulating Soroban storage archival + borrow attempt'
+    },
+    envelope: { source: 'Cyfrin/codehawks-soroban-blend#31', observedAt: '2026-12-13T08:45Z', methodology: 'GitHub report + Gemini v2', limitations: 'Protocol not yet in Hub registry (protocolId: null)', schemaVersion: 'intel-v1' }
+  },
+  {
+    id: 'typical-dup',
+    stream: 'contest', streamLabel: '1. Contest · Code4rena',
+    tier: 'TYPICAL', severity: 'Medium',
+    title: 'Missing zero-address check and unchecked ERC20 return value in peripheral fee collector',
+    protocolId: 'aave-v3', rawSlug: 'aave-fee-collector-fork',
+    stack: 'Solidity/EVM', lens: '5D', lensLabel: '5D · Coverage-Gap',
+    seam: 'code-logic', dupCount: '87 / 490 (High Dup)', dupRisk: 'High',
+    aiResistance: 'Low (AI-commoditized / Slither)',
+    score: 28,
+    scores: { Novelty: 15, Transferability: 60, LowDup: 10, AIResistance: 12, Impact: 45 },
+    econ: 'Collapsed by Default (Anti-Noise)',
+    primerUrl: 'Defi_monitor → /investigate/lending',
+    brokenInvariant: 'Use SafeERC20.safeTransfer and validate recipient != address(0).',
+    attackFlow: ['1. Admin mistakenly sets feeRecipient to address(0).', '2. Fees are burned on transfer.'],
+    howToLearn: 'Standard Solidity checklist item — collapsed by default for senior auditors.',
+    codeSmells: '.transfer(, setFeeRecipient(',
+    auditQuestions: ['Already handled by Slither / basic automated scanners.'],
+    foundryIdea: 'N/A — low learning ROI.',
+    blastRadius: [],
+    methodDelta: { stage0: 'Covered by static analyzer', stage2: 'No change (typical noise)', stage7: 'None' },
+    envelope: { source: 'code-423n4/sample-findings#209', observedAt: '2026-12-10T16:00Z', methodology: 'Deterministic + Gemini v2', limitations: 'Collapsed by default', schemaVersion: 'intel-v1' }
+  }
+];
+
+const HUB_SEEDS = [
+  { id: 'uniswap-v4', family: 'uniswap', intel: '1 NOVEL (Code4rena solo)', seam: 'cross-contract-composability / 5C', context: 'Econ: $4.2B Flagship · Defi_monitor: Primers', links: 'Hub · Defi_monitor · Econ' },
+  { id: 'tare', family: 'tare', intel: '1 NOVEL (Sherlock 2/412)', seam: 'edge-case-math / 5A', context: 'Defi_monitor: SEAM-WATCH Pick · Inspect: 3 runs', links: 'Hub · Defi_monitor · Inspect' },
+  { id: 'enzyme', family: 'enzyme', intel: '1 BUSINESS_LOGIC ($400k Bounty)', seam: 'state-transition-timing / 5B', context: 'Defi_monitor: Immunefi · Inspect: Active Dossier', links: 'Hub · Defi_monitor · Inspect' },
+  { id: 'euler-v1 / v2', family: 'euler', intel: '1 EVOLVED_CLASSIC (PoC + v2 watch)', seam: 'post-audit-upgrade / Beyond R1', context: 'Defi_monitor: incidents.json · Econ: v2 Watchlist', links: 'Hub · Defi_monitor · Econ' },
+  { id: 'loopfi', family: 'loopfi', intel: '2 Blast-Radius Matches (ERC-4626)', seam: 'edge-case-math / 5A', context: 'Defi_monitor: Bounty · Inspect: Active Dossier', links: 'Hub · Defi_monitor · Inspect' },
+  { id: 'aave-v3', family: 'aave', intel: '1 TYPICAL (hidden) · 1 Blast-Radius', seam: 'oracle-economic / 5A', context: 'Econ: $18.4B Core Index · Defi_monitor: Primers', links: 'Hub · Defi_monitor · Econ' }
+];
+
+let selectedId = ITEMS[0].id;
+let showTypical = false;
+let hubConnected = true;
+
+function tierBadge(t) {
+  if (t === 'NOVEL') return '<span class="badge b-novel">NOVEL</span>';
+  if (t === 'EVOLVED_CLASSIC') return '<span class="badge b-evolved">EVOLVED CLASSIC</span>';
+  if (t === 'BUSINESS_LOGIC') return '<span class="badge b-logic">BUSINESS LOGIC</span>';
+  return '<span class="badge b-typical">TYPICAL</span>';
+}
+
+function renderFeed() {
+  const s = document.getElementById('fStream').value;
+  const t = document.getElementById('fTier').value;
+  const st = document.getElementById('fStack').value;
+  const l = document.getElementById('fLens').value;
+
+  const filtered = ITEMS.filter(i => {
+    if (!showTypical && i.tier === 'TYPICAL') return false;
+    if (s !== 'all' && i.stream !== s) return false;
+    if (t !== 'all' && i.tier !== t) return false;
+    if (st !== 'all' && i.stack !== st) return false;
+    if (l !== 'all' && i.lens !== l) return false;
+    return true;
+  });
+
+  document.getElementById('feedCount').textContent = `Showing ${filtered.length} item${filtered.length===1?'':'s'} (${showTypical?'incl. TYPICAL':'TYPICAL collapsed'})`;
+  const list = document.getElementById('feedList');
+  list.innerHTML = filtered.map(i => `
+    <div class="item-card ${i.id===selectedId?'selected':''}" onclick="selectItem('${i.id}')">
+      <div class="item-top">
+        ${tierBadge(i.tier)}
+        <span class="badge b-stream">${i.streamLabel}</span>
+        ${hubConnected
+          ? (i.protocolId ? `<span class="badge b-proto">hub:${i.protocolId}</span>` : `<span class="badge b-unmapped">unmapped</span>`)
+          : `<span class="badge b-typical">hub:offline</span>`}
+      </div>
+      <div class="item-title">${i.title}</div>
+      <div class="item-meta">
+        <span>Score <strong>${i.score}</strong></span>
+        <span>${i.lensLabel}</span>
+        <span>${i.dupCount}</span>
+        <span>${i.stack}</span>
+      </div>
+    </div>
+  `).join('');
+
+  if (filtered.length && !filtered.some(x => x.id === selectedId)) {
+    selectedId = filtered[0].id;
+  }
+  renderDetail();
+}
+
+function renderDetail() {
+  const i = ITEMS.find(x => x.id === selectedId) || ITEMS[0];
+  const pane = document.getElementById('detailPane');
+  pane.innerHTML = `
+    <div class="detail-header">
+      <div class="item-top">
+        ${tierBadge(i.tier)}
+        <span class="badge b-stream">${i.streamLabel}</span>
+        <span class="badge b-stream">${i.stack}</span>
+        <span class="badge b-stream">${i.lensLabel}</span>
+        <span class="badge b-stream">seam: ${i.seam}</span>
+        ${hubConnected
+          ? (i.protocolId
+              ? `<span class="badge b-proto">protocol_id: ${i.protocolId}</span><span class="badge b-econ">${i.econ}</span>`
+              : `<span class="badge b-unmapped">protocol_id: null (${i.rawSlug})</span>`)
+          : `<span class="badge b-typical">Hub Snapshot Unavailable</span>`}
+      </div>
+      <h1 class="detail-title">${i.title}</h1>
+      <div class="item-meta">
+        <span>Severity: <strong>${i.severity}</strong></span>
+        <span>Dup Signal: <strong>${i.dupCount}</strong> (Risk: ${i.dupRisk})</span>
+        <span>AI-Resistance: <strong>${i.aiResistance}</strong></span>
+        <span>Attention Score: <strong>${i.score}/100</strong></span>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="toast('Promoted to Personal Hunting Checklist (Markdown)')">+ Promote to Checklist</button>
+        <button class="btn" onclick="toast('Queued to Calibration Corpus (exports/calibration-cases.json)')">+ Calibration Corpus</button>
+        <button class="btn" onclick="toast('Added Stage-2 Card Delta to Proposer Queue')">+ Stage-2 Card Delta</button>
+        ${(!i.protocolId && hubConnected) ? `<button class="btn" style="border-color:#ea580c;color:#9a3412;" onclick="toast('Submitted ${i.rawSlug} to Hub mapping_proposals (proposer-only)')">Propose to Hub</button>` : ''}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-h"><span>Broken Invariant &amp; Attack Flow</span><span>Round-2 Mental Model</span></div>
+      <div class="callout">
+        <p style="margin:0 0 10px;"><strong>Broken Invariant:</strong> ${i.brokenInvariant}</p>
+        <div style="font-size:13px;color:var(--ink-2);">${i.attackFlow.map(s=>`<div style="margin-bottom:4px;">${s}</div>`).join('')}</div>
+      </div>
+    </div>
+
+    <div class="grid-2 section">
+      <div class="callout">
+        <div class="section-h"><span>Transparent Attention Score</span><span>${i.score}/100</span></div>
+        ${Object.entries(i.scores).map(([k,v])=>`
+          <div class="score-row">
+            <span>${k}</span>
+            <div class="bar-bg"><div class="bar-fill" style="width:${v}%"></div></div>
+            <span style="font-family:var(--mono);text-align:right;">${v}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="callout">
+        <div class="section-h"><span>How to Learn &amp; Apply</span><span>Primer + Grep</span></div>
+        <p style="margin:0 0 8px;font-size:13px;">${i.howToLearn}</p>
+        <p style="margin:0 0 8px;font-family:var(--mono);font-size:11.5px;color:var(--novel-fg);">↗ ${hubConnected ? i.primerUrl : 'Defi_monitor deep-link unavailable (Hub offline)'}</p>
+        <p style="margin:0 0 6px;font-size:12.5px;"><strong>Code Smells:</strong> <code>${i.codeSmells}</code></p>
+        <p style="margin:0;font-size:12.5px;"><strong>Foundry / Test Idea:</strong> ${i.foundryIdea}</p>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-h"><span>Blast Radius (via Hub Lineage &amp; Archetype Graph)</span><span>${hubConnected ? i.blastRadius.length + ' affected tracked protocols' : 'Degraded (Hub offline)'}</span></div>
+      <div class="callout" style="padding:6px 14px;">
+        ${!hubConnected
+          ? `<div style="padding:8px 0;color:var(--ink-3);font-family:var(--mono);font-size:12px;">Hub snapshot offline — lineage graph unavailable (unknown ≠ fail).</div>`
+          : (i.blastRadius.length
+              ? i.blastRadius.map(b=>`
+                <div class="blast-row">
+                  <div><strong>${b.id}</strong> <span class="badge b-stream">${b.rel}</span><div style="color:var(--ink-2);font-size:12px;margin-top:2px;">${b.note}</div></div>
+                  <span class="badge b-econ">${b.econ}</span>
+                </div>`).join('')
+              : `<div style="padding:8px 0;color:var(--ink-3);font-size:12.5px;">No tracked Hub lineage matches yet (protocol unmapped or isolated).</div>`)}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-h"><span>Pipeline / Method Delta (Proposer-Only for audit_bug_bounty_inspect)</span><span>Round-1 Evolution</span></div>
+      <div class="code-block">Stage-0 Grep Lead : ${i.methodDelta.stage0}
+Stage-2 Card Delta: ${i.methodDelta.stage2}
+Stage-7/8 Check   : ${i.methodDelta.stage7}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-h"><span>Evidence Envelope (Raw Facts ≠ Derived Analysis)</span><span>Mandatory Provenance</span></div>
+      <div class="envelope">
+        <div><strong>source:</strong> ${i.envelope.source}</div>
+        <div><strong>observedAt:</strong> ${i.envelope.observedAt}</div>
+        <div><strong>methodology:</strong> ${i.envelope.methodology}</div>
+        <div><strong>limitations:</strong> ${i.envelope.limitations}</div>
+      </div>
+    </div>
+  `;
+}
+
+function selectItem(id) { selectedId = id; renderFeed(); }
+
+function renderHubTable() {
+  document.getElementById('hubWatchTable').innerHTML = HUB_SEEDS.map(r=>`
+    <tr>
+      <td><strong>${r.id}</strong><br><span style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">family: ${r.family}</span></td>
+      <td>${r.intel}</td>
+      <td><span class="badge b-stream">${r.seam}</span></td>
+      <td>${hubConnected ? r.context : '<span style="color:var(--ink-3);font-family:var(--mono);">hub: unavailable</span>'}</td>
+      <td style="font-family:var(--mono);font-size:11.5px;">${r.links}</td>
+    </tr>
+  `).join('');
+}
+
+function toggleHub() {
+  hubConnected = !hubConnected;
+  document.getElementById('hubDot').className = hubConnected ? 'dot ok' : 'dot err';
+  document.getElementById('hubLabel').textContent = hubConnected ? 'Hub Mode-1: Synced (2m ago)' : 'Hub Mode-1: Offline';
+  document.getElementById('degradedBanner').style.display = hubConnected ? 'none' : 'flex';
+  renderFeed();
+  renderHubTable();
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(window._t); window._t = setTimeout(()=> el.style.display='none', 2600);
+}
+
+document.querySelectorAll('#mainNav button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#mainNav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+  };
+});
+['fStream','fTier','fStack','fLens'].forEach(id => document.getElementById(id).onchange = renderFeed);
+document.getElementById('btnTypical').onclick = (e) => {
+  showTypical = !showTypical;
+  e.target.classList.toggle('active', showTypical);
+  e.target.textContent = showTypical ? 'Hide TYPICAL (1 shown)' : 'Show TYPICAL (1 hidden)';
+  renderFeed();
+};
+document.getElementById('hubToggle').onclick = toggleHub;
+
+const DATA_SOURCES = [
+  { stream:'Hub Spine', name:'Web3 Protocols Hub (Mode-1 Snapshot)', approach:'Read-only JSON bundle (registry, crosswalk, taxonomies)', lane:'slow', laneLabel:'Daily / Sync', status:'ok', http:'LOCAL', sync:'2m ago', items:'6 seeds · seam-v0.4' },
+  { stream:'1. Contests', name:'Code4rena & Sherlock Judging Repos', approach:'GitHub REST/GraphQL API (PAT + ETag + dup count)', lane:'standard', laneLabel:'Standard (12h)', status:'ok', http:'200 OK', sync:'14m ago', items:'42 new / 186 skipped' },
+  { stream:'1. Contests', name:'CodeHawks / Spearbit / ToB / OZ Reports', approach:'GitHub Trees API + [H-xx]/[M-xx] heading splitter', lane:'standard', laneLabel:'Standard (12h)', status:'ok', http:'200 OK', sync:'3h ago', items:'9 new / 44 skipped' },
+  { stream:'2. Bounties', name:'GitHub Security Advisories (GHSAs)', approach:'GitHub GraphQL securityAdvisories (Hub repos)', lane:'standard', laneLabel:'Standard (12h)', status:'ok', http:'200 OK', sync:'2h ago', items:'2 new / 19 skipped' },
+  { stream:'2. Bounties', name:'Immunefi / Cantina / Hats / Protocol Blogs', approach:'RSS/Atom + On-Demand URL paste (avoids CF scrape)', lane:'standard', laneLabel:'Standard (12h)', status:'ok', http:'200 OK', sync:'4h ago', items:'1 new / 8 skipped' },
+  { stream:'3. Hacks', name:'DeFiHackLabs Foundry PoCs', approach:'GitHub Commits API (src/test/*_exp.sol @KeyInfo)', lane:'fast', laneLabel:'Fast (3h)', status:'ok', http:'200 OK', sync:'28m ago', items:'3 PoCs indexed' },
+  { stream:'3. Hacks', name:'DeFiLlama Hacks API', approach:'Structured JSON trigger (proposer-only)', lane:'fast', laneLabel:'Fast (3h)', status:'ok', http:'200 OK', sync:'1h ago', items:'4 triggers queued' },
+  { stream:'3. Hacks', name:'BlockSec / SlowMist / Rekt Write-ups', approach:'RSS/Atom with explicit failure surfacing', lane:'fast', laneLabel:'Fast (3h)', status:'warn', http:'500 (Rekt)', sync:'1h ago', items:'2 new · Rekt flagged' },
+  { stream:'4. Craft', name:'Curated Auditor Blogs & Substacks', approach:'RSS/Atom + GitHub (Spearbit, ToB, Zellic, Pashov)', lane:'slow', laneLabel:'Slow (24h)', status:'ok', http:'200 OK', sync:'9h ago', items:'2 playbooks' },
+  { stream:'4. Craft', name:'Top Auditors X / Twitter Threads', approach:'Human-Assisted On-Demand Paste (no brittle scraper)', lane:'manual', laneLabel:'On-Demand', status:'ok', http:'MANUAL', sync:'Yesterday', items:'1 thread imported' },
+  { stream:'5. Macro', name:'SlowMist Security Reports & KB', approach:'GitHub watcher + Gemini PDF long-context ingestor', lane:'slow', laneLabel:'Weekly + PDF', status:'ok', http:'200 OK', sync:'2d ago', items:'1 H2 synthesis' }
+];
+
+let activeLane = 'all';
+
+function renderSources() {
+  const rows = DATA_SOURCES.filter(s => activeLane === 'all' || s.lane === activeLane);
+  document.getElementById('sourcesTable').innerHTML = rows.map(s => `
+    <tr>
+      <td><span class="badge b-stream">${s.stream}</span></td>
+      <td><strong>${s.name}</strong><br><span style="color:var(--ink-3);font-size:11.5px;">${s.approach}</span></td>
+      <td style="font-family:var(--mono);font-size:11.5px;">${s.laneLabel}</td>
+      <td style="font-family:var(--mono);font-size:11.5px;"><span class="dot ${s.status}"></span> ${s.http}</td>
+      <td style="font-family:var(--mono);font-size:11.5px;">${s.sync}<br><span style="color:var(--ink-3);">${s.items}</span></td>
+      <td><button class="btn" onclick="toast('Triggered manual sync: ${s.name}')">Sync</button></td>
+    </tr>
+  `).join('');
+}
+
+function filterSources(lane, btn) {
+  activeLane = lane;
+  document.querySelectorAll('[data-lane]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSources();
+}
+
+renderFeed();
+renderHubTable();
+renderSources();
+</script>
+</body>
+</html>
